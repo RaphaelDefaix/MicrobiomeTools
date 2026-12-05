@@ -1,3 +1,4 @@
+
 ############################################################
 ## ARO112 — AI-2 vs bacterial load
 ## WT / ΔlsrK / lsrR / WT + ΔlsrK
@@ -10,7 +11,7 @@ library(patchwork)
 
 
 ############################################################
-## Prepare datasets
+## 1. Prepare datasets
 ############################################################
 
 WT <- donnees %>%
@@ -43,7 +44,7 @@ WT_lsrK <- donnees %>%
 
 
 ############################################################
-## Linear models
+## 2. Linear models
 ############################################################
 
 model_WT <- lm(
@@ -68,28 +69,20 @@ model_WT_lsrK <- lm(
 
 
 ############################################################
-## Calculate slopes
+## 3. Calculate slopes
 ############################################################
 
-slope_WT <- coef(
-    model_WT
-)[["loads_log10"]]
+slope_WT <- coef(model_WT)[["loads_log10"]]
 
-slope_lsrK <- coef(
-    model_lsrK
-)[["loads_log10"]]
+slope_lsrK <- coef(model_lsrK)[["loads_log10"]]
 
-slope_lsrR <- coef(
-    model_lsrR
-)[["loads_log10"]]
+slope_lsrR <- coef(model_lsrR)[["loads_log10"]]
 
-slope_WT_lsrK <- coef(
-    model_WT_lsrK
-)[["loads_log10"]]
+slope_WT_lsrK <- coef(model_WT_lsrK)[["loads_log10"]]
 
 
 ############################################################
-## Check slopes
+## 4. Check slopes
 ############################################################
 
 slope_WT
@@ -99,255 +92,158 @@ slope_WT_lsrK
 
 
 ############################################################
-## WT
+## 5. Common plotting function
 ############################################################
 
-plot_WT <- ggscatter(
-    WT,
-    x = "loads_log10",
-    y = "AI.2",
-    add = "reg.line",
-    conf.int = TRUE,
-    size = 3,
-    color = "#3366CC"
-) +
+make_correlation_plot <- function(
+    data,
+    slope,
+    plot_color,
+    plot_title
+) {
 
-    stat_cor(
-        method = "pearson",
-        label.x.npc = 0.05,
-        label.y.npc = 0.88,
-        size = 5.5,
-        color = "#3366CC"
-    ) +
-
-    annotate(
-        "text",
-        x = 8.05,
-        y = Inf,
-        label = paste0(
-            "Slope = ",
-            round(slope_WT, 2)
-        ),
-        hjust = 0,
-        vjust = 1.5,
-        size = 5.5,
-        color = "#3366CC"
-    ) +
-
-    labs(
-        title = "ARO112 WT",
-        x = "Bacterial load (log10)",
-        y = "AI-2"
-    ) +
-
-    theme_classic(
-        base_size = 15
-    ) +
-
-    theme(
-        axis.line = element_line(
-            linewidth = 0.8
-        ),
-        axis.ticks = element_line(
-            linewidth = 0.8
-        ),
-        axis.text = element_text(
-            size = 13
-        ),
-        axis.title = element_text(
-            size = 15
+    ggscatter(
+        data,
+        x = "loads_log10",
+        y = "AI.2",
+        add = "reg.line",
+        conf.int = TRUE,
+        size = 3.5,
+        color = plot_color,
+        add.params = list(
+            color = plot_color,
+            fill = plot_color,
+            linewidth = 1.2
         )
-    )
-
-
-############################################################
-## ΔlsrK
-############################################################
-
-plot_lsrK <- ggscatter(
-    lsrK,
-    x = "loads_log10",
-    y = "AI.2",
-    add = "reg.line",
-    conf.int = TRUE,
-    size = 3,
-    color = "#339966"
-) +
-
-    stat_cor(
-        method = "pearson",
-        label.x.npc = 0.05,
-        label.y.npc = 0.96,
-        size = 5.5,
-        color = "#339966"
     ) +
 
-    annotate(
-        "text",
-        x = 8.55,
-        y = Inf,
-        label = paste0(
-            "Slope = ",
-            round(slope_lsrK, 2)
-        ),
-        hjust = 0,
-        vjust = 1.5,
-        size = 5.5,
-        color = "#339966"
-    ) +
+        ## Pearson correlation
+        stat_cor(
+            method = "pearson",
+            label.x.npc = 0.05,
+            label.y.npc = 0.88,
+            size = 6,
+            color = plot_color
+        ) +
 
-    labs(
-        title = "ARO112 ΔlsrK",
-        x = "Bacterial load (log10)",
-        y = "AI-2"
-    ) +
+        ## Slope
+        annotate(
+            "text",
+            x = -Inf,
+            y = Inf,
+            label = paste0(
+                "Slope = ",
+                round(slope, 2)
+            ),
+            hjust = -0.1,
+            vjust = 1.5,
+            size = 6,
+            color = plot_color
+        ) +
 
-    theme_classic(
-        base_size = 15
-    ) +
+        ## Labels
+        labs(
+            title = plot_title,
+            x = "Bacterial load (log10)",
+            y = "AI-2 (nmol/g)"
+        ) +
 
-    theme(
-        axis.line = element_line(
-            linewidth = 0.8
-        ),
-        axis.ticks = element_line(
-            linewidth = 0.8
-        ),
-        axis.text = element_text(
-            size = 13
-        ),
-        axis.title = element_text(
-            size = 15
+        ## Theme
+        theme_classic(
+            base_size = 17
+        ) +
+
+        theme(
+            plot.title = element_text(
+                size = 19,
+                face = "plain",
+                hjust = 0
+            ),
+
+            axis.line = element_line(
+                linewidth = 1.2,
+                colour = "black"
+            ),
+
+            axis.ticks = element_line(
+                linewidth = 1.1,
+                colour = "black"
+            ),
+
+            axis.ticks.length = unit(
+                0.15,
+                "cm"
+            ),
+
+            axis.text = element_text(
+                size = 15,
+                colour = "black"
+            ),
+
+            axis.title = element_text(
+                size = 17,
+                face = "bold"
+            )
         )
+}
+
+
+############################################################
+## 6. WT
+############################################################
+
+plot_WT <- make_correlation_plot(
+    data = WT,
+    slope = slope_WT,
+    plot_color = "#3366CC",
+    plot_title = expression("ARO112 WT")
+)
+
+
+############################################################
+## 7. ΔlsrK
+############################################################
+
+plot_lsrK <- make_correlation_plot(
+    data = lsrK,
+    slope = slope_lsrK,
+    plot_color = "#339966",
+    plot_title = expression(
+        "ARO112 " * Delta * italic("lsrK")
     )
+)
 
 
 ############################################################
-## lsrR
+## 8. lsrR
 ############################################################
 
-plot_lsrR <- ggscatter(
-    lsrR,
-    x = "loads_log10",
-    y = "AI.2",
-    add = "reg.line",
-    conf.int = TRUE,
-    size = 3,
-    color = "#E41A1C"
-) +
-
-    stat_cor(
-        method = "pearson",
-        label.x.npc = 0.05,
-        label.y.npc = 0.88,
-        size = 5.5,
-        color = "#E41A1C"
-    ) +
-
-    annotate(
-        "text",
-        x = 8.05,
-        y = Inf,
-        label = paste0(
-            "Slope = ",
-            round(slope_lsrR, 2)
-        ),
-        hjust = 0,
-        vjust = 1.5,
-        size = 5.5,
-        color = "#E41A1C"
-    ) +
-
-    labs(
-        title = "ARO112 lsrR",
-        x = "Bacterial load (log10)",
-        y = "AI-2"
-    ) +
-
-    theme_classic(
-        base_size = 15
-    ) +
-
-    theme(
-        axis.line = element_line(
-            linewidth = 0.8
-        ),
-        axis.ticks = element_line(
-            linewidth = 0.8
-        ),
-        axis.text = element_text(
-            size = 13
-        ),
-        axis.title = element_text(
-            size = 15
-        )
+plot_lsrR <- make_correlation_plot(
+    data = lsrR,
+    slope = slope_lsrR,
+    plot_color = "#E41A1C",
+    plot_title = expression(
+        "ARO112 " * italic("lsrR")
     )
+)
 
 
 ############################################################
-## WT + ΔlsrK
+## 9. WT + ΔlsrK
 ############################################################
 
-plot_WT_lsrK <- ggscatter(
-    WT_lsrK,
-    x = "loads_log10",
-    y = "AI.2",
-    add = "reg.line",
-    conf.int = TRUE,
-    size = 3,
-    color = "black"
-) +
-
-    stat_cor(
-        method = "pearson",
-        label.x.npc = 0.05,
-        label.y.npc = 0.88,
-        size = 5.5,
-        color = "black"
-    ) +
-
-    annotate(
-        "text",
-        x = 8.05,
-        y = Inf,
-        label = paste0(
-            "Slope = ",
-            round(slope_WT_lsrK, 2)
-        ),
-        hjust = 0,
-        vjust = 1.5,
-        size = 5.5,
-        color = "black"
-    ) +
-
-    labs(
-        title = "ARO112 WT + ΔlsrK",
-        x = "Bacterial load (log10)",
-        y = "AI-2"
-    ) +
-
-    theme_classic(
-        base_size = 15
-    ) +
-
-    theme(
-        axis.line = element_line(
-            linewidth = 0.8
-        ),
-        axis.ticks = element_line(
-            linewidth = 0.8
-        ),
-        axis.text = element_text(
-            size = 13
-        ),
-        axis.title = element_text(
-            size = 15
-        )
+plot_WT_lsrK <- make_correlation_plot(
+    data = WT_lsrK,
+    slope = slope_WT_lsrK,
+    plot_color = "black",
+    plot_title = expression(
+        "ARO112 WT + " * Delta * italic("lsrK")
     )
+)
 
 
 ############################################################
-## Combine plots — 2 × 2
+## 10. Combine plots — 2 × 2
 ############################################################
 
 plot_final <- (
@@ -361,7 +257,7 @@ plot_final <- (
 
 
 ############################################################
-## Display
+## 11. Display
 ############################################################
 
 plot_final
